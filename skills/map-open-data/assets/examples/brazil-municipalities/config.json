@@ -1,0 +1,12 @@
+{
+  "csv": "values.csv",
+  "geojson": "boundaries.geojson",
+  "csv_key": "ibge_code",
+  "geo_key": "ibge_code",
+  "value_column": "example_count",
+  "label_property": "name",
+  "title": "Brazil municipality code join",
+  "source": "Synthetic example counts in values.csv",
+  "boundary_source": "IBGE (2023), Malha Municipal Digital, São Paulo · simplified · CC BY 4.0 compatible",
+  "aliases": "aliases.json"
+}

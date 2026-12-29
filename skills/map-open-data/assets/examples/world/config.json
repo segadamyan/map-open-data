@@ -1,0 +1,11 @@
+{
+  "csv": "values.csv",
+  "geojson": "boundaries.geojson",
+  "csv_key": "country_code",
+  "geo_key": "country_code",
+  "value_column": "example_count",
+  "label_property": "name",
+  "title": "World country-code join",
+  "source": "Synthetic example counts in values.csv",
+  "boundary_source": "Natural Earth 5.1.2, 1:110m Admin 0 Countries (public domain)"
+}

@@ -1,0 +1,11 @@
+{
+  "csv": "values.csv",
+  "geojson": "boundaries.geojson",
+  "csv_key": "geoid",
+  "geo_key": "geoid",
+  "value_column": "example_count",
+  "label_property": "name",
+  "title": "U.S. county GEOID join",
+  "source": "Synthetic example counts in values.csv",
+  "boundary_source": "U.S. Census Bureau 2024 Cartographic Boundary Files, county layer, 1:500,000"
+}

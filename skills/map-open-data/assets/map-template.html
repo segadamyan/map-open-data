@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map Open Data</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6f5ee;
+      --panel: #fffef9;
+      --ink: #192e29;
+      --muted: #4a6259;
+      --line: #cbd4c8;
+      --link: #175c45;
+      --water: #132d29;
+      --empty: #3c514b;
+      --focus: #00714f;
+      --warning: #79500c;
+      --warning-surface: #f5ebd2;
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    ::selection { background: #d7edce; color: var(--ink); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    a { color: var(--link); text-underline-offset: .17em; }
+    a:hover { color: var(--ink); }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font: 400 clamp(2.15rem, 5vw, 4.25rem)/1.04 Georgia, serif; letter-spacing: -.035em; overflow-wrap: anywhere; }
+    h2 { font-size: 1.18rem; line-height: 1.28; letter-spacing: -.015em; }
+    .wrap { max-width: 77rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 3rem); }
+    .mast { border-bottom: 1px solid var(--line); }
+    .mast .wrap { min-height: 3.65rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    .wordmark { font-weight: 720; letter-spacing: -.02em; }
+    .mast a { font-size: .9rem; font-weight: 650; }
+    main { padding-block: clamp(1.7rem, 5vw, 3rem) 2.5rem; }
+    .page-title { margin-bottom: clamp(1rem, 3vw, 1.95rem); }
+    .page-title p { margin-top: .65rem; color: var(--muted); font-size: .97rem; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, .39fr); gap: 1rem; align-items: stretch; }
+    .map-panel, .details, .review { min-width: 0; border: 1px solid var(--line); background: var(--panel); border-radius: .75rem; }
+    .map-panel { overflow: hidden; margin: 0; display: flex; flex-direction: column; }
+    .map-stage { position: relative; overflow: hidden; min-height: 17rem; aspect-ratio: 1.64; background: var(--water); }
+    canvas { display: block; position: absolute; width: 100%; height: 100%; }
+    .legend { padding: .8rem 1rem; display: flex; align-items: center; gap: .55rem 1.25rem; flex-wrap: wrap; font-size: .84rem; color: var(--muted); }
+    .legend strong { color: var(--ink); overflow-wrap: anywhere; }
+    .legend-scale { display: flex; align-items: center; gap: .45rem; font-variant-numeric: tabular-nums; }
+    .swatches { display: flex; overflow: hidden; outline: 1px solid #53675c; border-radius: 2px; }
+    .swatches i { width: .87rem; height: .63rem; }
+    .legend-help { margin-left: auto; }
+    .legend-empty { white-space: nowrap; }
+    .legend-empty::before { content: ""; display: inline-block; vertical-align: -.03em; width: .62rem; height: .62rem; margin-right: .4rem; border-radius: 2px; background: var(--empty); }
+    .details { padding: clamp(1rem, 2.5vw, 1.4rem); }
+    .details label { display: block; margin-top: .95rem; font-size: .84rem; font-weight: 650; }
+    select { width: 100%; margin-top: .35rem; padding: .5rem .65rem; min-height: 2.65rem; border: 1px solid #9aab9e; border-radius: .4rem; background: var(--panel); color: var(--ink); font: inherit; }
+    .detail-content { margin: 1.1rem 0 0; border-top: 1px solid var(--line); padding-top: 1rem; }
+    .region-name { font: 400 1.55rem/1.15 Georgia, serif; overflow-wrap: anywhere; }
+    .region-value { margin-top: .3rem; font-size: 1.33rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .region-value.is-unmatched { font-size: .98rem; font-weight: 550; color: var(--muted); }
+    .data-list { display: grid; gap: .4rem .8rem; grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr); margin: .8rem 0 0; font-size: .85rem; }
+    .data-list dt { color: var(--muted); }
+    .data-list dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .sources { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: 1rem; }
+    .review { margin-top: 1.25rem; padding: 1rem clamp(.8rem, 2.5vw, 1.35rem) .5rem; scroll-margin-top: 1rem; }
+    .review header { display: flex; align-items: baseline; gap: .4rem .75rem; flex-wrap: wrap; padding-bottom: .65rem; }
+    .review header p { color: var(--muted); font-size: .9rem; }
+    .table-scroll { overflow: auto; }
+    table { text-align: left; width: 100%; border-collapse: collapse; font-size: .875rem; line-height: 1.4; }
+    th, td { padding: .66rem .8rem; border-top: 1px solid var(--line); vertical-align: top; }
+    td { overflow-wrap: anywhere; }
+    th:first-child, td:first-child { padding-left: .1rem; width: 4rem; }
+    th:nth-child(2), td:nth-child(2) { min-width: 6rem; }
+    th:nth-child(3), td:nth-child(3) { min-width: 4.4rem; max-width: 16rem; }
+    th:last-child, td:last-child { padding-right: .1rem; min-width: 12rem; }
+    tbody th { color: var(--muted); font-weight: 550; font-variant-numeric: tabular-nums; }
+    .row-status { display: inline-block; border-radius: .25rem; padding: .15rem .35rem; background: var(--warning-surface); color: var(--warning); font-size: .8rem; font-weight: 670; }
+    .empty-review { border-top: 1px solid var(--line); color: var(--muted); padding: .75rem 0; }
+    .sr-only { position: absolute; height: 1px; width: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .skip { position: absolute; top: .5rem; left: .5rem; z-index: 1; background: var(--panel); padding: .4rem .6rem; transform: translateY(-180%); }
+    .skip:focus { transform: none; }
+    noscript p { margin-top: 1rem; }
+    @media (max-width: 47rem) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .map-stage { min-height: 13.5rem; aspect-ratio: 1.4; }
+      .details { padding-bottom: 1.15rem; }
+    }
+    @media (max-width: 34rem) { .legend-help { margin-left: 0; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#region-picker">Skip to region selector</a>
+  <header class="mast">
+    <div class="wrap">
+      <span class="wordmark">Map Open Data</span>
+      <a href="#review">Review rows</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="page-title">
+      <h1 id="page-title">Map Open Data</h1>
+      <p id="data-summary"></p>
+    </header>
+
+    <noscript><style>.skip, .mast a, #workspace, #review { display: none; }</style><p>Enable JavaScript to explore this map, or open the accompanying report.json and review.csv for the match results.</p></noscript>
+    <div class="workspace" id="workspace">
+      <figure class="map-panel" aria-label="Interactive region map">
+        <div class="map-stage" id="map-stage">
+          <canvas id="map" aria-hidden="true"></canvas>
+        </div>
+        <figcaption class="legend">
+          <strong id="legend-label"></strong>
+          <div class="legend-scale" id="legend-scale">
+            <span id="legend-min"></span><span id="swatches" class="swatches" aria-hidden="true"></span><span id="legend-max"></span>
+          </div>
+          <span class="legend-empty">No matched value</span>
+          <span class="legend-help">Click a region to inspect its value.</span>
+        </figcaption>
+      </figure>
+
+      <section class="details" aria-labelledby="region-title">
+        <h2 id="region-title">Region details</h2>
+        <label for="region-picker">Select a region</label>
+        <select id="region-picker" aria-describedby="selector-help"></select>
+        <span id="selector-help" class="sr-only">Use this selector or click a region on the map.</span>
+        <div class="detail-content" id="detail-content" hidden>
+          <h3 class="region-name" id="region-name"></h3>
+          <p class="region-value" id="region-value"></p>
+          <dl class="data-list" id="region-record"></dl>
+        </div>
+        <dl class="data-list sources" id="sources"></dl>
+        <p id="selection-status" role="status" class="sr-only"></p>
+      </section>
+    </div>
+
+    <section class="review" id="review" aria-labelledby="review-title">
+      <header>
+        <h2 id="review-title">Rows to review</h2>
+        <p id="review-count"></p>
+      </header>
+      <div class="table-scroll" id="table-scroll" role="region" aria-label="Review rows table" tabindex="0" hidden>
+        <table>
+          <thead>
+            <tr><th scope="col">CSV row</th><th scope="col">Key</th><th scope="col">Source value</th><th scope="col">Status</th><th scope="col">Details</th></tr>
+          </thead>
+          <tbody id="review-body"></tbody>
+        </table>
+      </div>
+      <p class="empty-review" id="empty-review" hidden>All input rows matched.</p>
+    </section>
+  </main>
+
+  <script type="application/json" id="map-data">__MAP_PAYLOAD__</script>
+  <script>
+    "use strict";
+
+    const report = JSON.parse(document.getElementById("map-data").textContent);
+    const get = id => document.getElementById(id);
+    const number = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 8 });
+    const text = (id, value) => get(id).textContent = value;
+    const canvas = get("map");
+    const context = canvas.getContext("2d");
+    const stage = get("map-stage");
+    const picker = get("region-picker");
+    const palette = ["#c9e6d7", "#a9d8bd", "#79be9b", "#57a780", "#398762", "#2c6e54"];
+    const emptyFill = "#3c514b";
+    const methodLabels = { exact: "Exact match", alias: "Alias" };
+    const nice = value => String(value ?? "").replaceAll("_", " ").replaceAll("-", " ").replace(/^./, c => c.toUpperCase());
+    const present = value => value === undefined || value === null || value === "" ? "Blank" : String(value);
+    const featureIndices = new Map(report.features.map((feature, index) => [feature, index]));
+    const allValues = report.features.reduce((range, feature) => {
+      if (feature.match) {
+        const value = feature.match.value;
+        range.min = Math.min(range.min, value);
+        range.max = Math.max(range.max, value);
+      }
+      return range;
+    }, { min: Infinity, max: -Infinity });
+    const min = allValues.min;
+    const max = allValues.max;
+    let selected = -1;
+    let paths = [];
+    let surface = {};
+
+    function pair(list, label, value) {
+      const term = document.createElement("dt");
+      const data = document.createElement("dd");
+      term.textContent = label;
+      if (value instanceof Node) data.append(value);
+      else data.textContent = value;
+      list.append(term, data);
+    }
+
+    function sourceValue(value) {
+      try {
+        const url = new URL(value);
+        if (url.protocol === "https:" || url.protocol === "http:") {
+          const link = document.createElement("a");
+          link.href = url.href;
+          link.textContent = value;
+          return link;
+        }
+      } catch {
+        // Dataset descriptions may be plain text.
+      }
+      return value || "Unspecified";
+    }
+
+    function reviewRows() {
+      const fragment = document.createDocumentFragment();
+      let count = 0;
+      for (const row of report.rows) {
+        if (row.status === "matched") continue;
+        count += 1;
+        const line = document.createElement("tr");
+        const rowNumber = document.createElement("th");
+        rowNumber.scope = "row";
+        rowNumber.textContent = String(row.row_number);
+        line.append(rowNumber);
+        const status = document.createElement("span");
+        status.className = "row-status";
+        status.textContent = nice(row.status);
+        for (const item of [present(row.key), present(row.raw_value), status, row.detail || "Review this match."]) {
+          const cell = document.createElement("td");
+          if (item instanceof Node) cell.append(item);
+          else cell.textContent = item;
+          line.append(cell);
+        }
+        fragment.append(line);
+      }
+      get("review-body").append(fragment);
+      get("table-scroll").hidden = count === 0;
+      get("empty-review").hidden = count !== 0;
+      text("review-count", count ? `${number.format(count)} of ${number.format(report.counts.input_rows)} input rows need attention.` : "");
+    }
+
+    function showRegion(index, announce = true) {
+      const feature = report.features[index];
+      if (!feature) return;
+      selected = index;
+      picker.value = String(index);
+      text("region-name", feature.label);
+      const match = feature.match;
+      const value = match ? present(match.raw_value ?? match.value) : "No matched value";
+      text("region-value", value);
+      get("region-value").classList.toggle("is-unmatched", !match);
+      const record = get("region-record");
+      record.replaceChildren();
+      pair(record, "Region ID", feature.id);
+      if (match) {
+        pair(record, "CSV row", String(match.row_number));
+        pair(record, "Source key", present(match.key));
+        pair(record, "Match method", methodLabels[match.method] || nice(match.method));
+      }
+      get("detail-content").hidden = false;
+      if (announce) text("selection-status", `${feature.label}. ${value}.`);
+      paint();
+    }
+
+    const asPolygons = geometry => geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+    const wrapInto = (longitude, center) => longitude + 360 * Math.round((center - longitude) / 360);
+
+    function bounds(features) {
+      let west = Infinity;
+      let east = -Infinity;
+      let south = Infinity;
+      let north = -Infinity;
+      const longitudes = new Set();
+      for (const feature of features) {
+        for (const polygon of asPolygons(feature.geometry)) {
+          for (const [longitude, latitude] of polygon[0]) {
+            west = Math.min(west, longitude);
+            east = Math.max(east, longitude);
+            south = Math.min(south, latitude);
+            north = Math.max(north, latitude);
+            longitudes.add(longitude < 0 ? longitude + 360 : longitude);
+          }
+        }
+      }
+      if (!Number.isFinite(west)) return { west: -180, east: 180, south: -70, north: 80 };
+      if (east - west > 180) {
+        const ordered = Array.from(longitudes).sort((a, b) => a - b);
+        let widest = 0;
+        let start = 0;
+        for (let index = 0; index < ordered.length; index += 1) {
+          const next = index + 1 === ordered.length ? ordered[0] + 360 : ordered[index + 1];
+          const gap = next - ordered[index];
+          if (gap > widest) {
+            widest = gap;
+            start = next;
+          }
+        }
+        const occupied = 360 - widest;
+        if (occupied < 180) {
+          west = start > 180 ? start - 360 : start;
+          east = west + occupied;
+        } else {
+          west = -180;
+          east = 180;
+        }
+      }
+      return { west, east, south, north };
+    }
+
+    function unwrap(ring, anchor) {
+      // A boundary that spans the pole uses both ends of the map at the same latitude.
+      // Keep that explicit edge instead of treating its longitudes as the same point.
+      const spansPole = ring.some(([longitude, latitude], index) => {
+        if (index === 0 || Math.abs(latitude) !== 90) return false;
+        const [previousLongitude, previousLatitude] = ring[index - 1];
+        return latitude === previousLatitude && Math.abs(longitude - previousLongitude) === 360;
+      });
+      if (spansPole) return ring;
+
+      let last = wrapInto(ring[0][0], anchor);
+      return ring.map(([longitude, latitude]) => {
+        last = wrapInto(longitude, last);
+        return [last, latitude];
+      });
+    }
+
+    const extent = bounds(report.features);
+    const centerLongitude = (extent.west + extent.east) / 2;
+    const centerLatitude = (extent.south + extent.north) / 2;
+    const longitudeScale = Math.max(.25, Math.cos(centerLatitude * Math.PI / 180));
+    const polygons = report.features.map(feature => asPolygons(feature.geometry).map(polygon => {
+      const outer = unwrap(polygon[0], centerLongitude);
+      const longitudeBounds = outer.reduce((range, point) => {
+        range.west = Math.min(range.west, point[0]);
+        range.east = Math.max(range.east, point[0]);
+        return range;
+      }, { west: Infinity, east: -Infinity });
+      const center = (longitudeBounds.west + longitudeBounds.east) / 2;
+      return {
+        ...longitudeBounds,
+        rings: [outer, ...polygon.slice(1).map(ring => unwrap(ring, center))]
+      };
+    }));
+
+    function buildPath(parts, project) {
+      const path = new Path2D();
+      for (const { rings, west, east } of parts) {
+        for (const offset of [-360, 0, 360]) {
+          if (east + offset <= extent.west || west + offset >= extent.east) continue;
+          for (const ring of rings) {
+            for (let index = 0; index < ring.length; index += 1) {
+              const [longitude, latitude] = ring[index];
+              const [x, y] = project(longitude + offset, latitude);
+              if (index === 0) path.moveTo(x, y);
+              else path.lineTo(x, y);
+            }
+            path.closePath();
+          }
+        }
+      }
+      return path;
+    }
+
+    function setSize() {
+      if (!context) return;
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+      if (!width || !height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const padding = Math.min(width, height) * .065;
+      const horizontal = Math.max((extent.east - extent.west) * longitudeScale, .000001);
+      const vertical = Math.max(extent.north - extent.south, .000001);
+      const scale = Math.min((width - padding * 2) / horizontal, (height - padding * 2) / vertical);
+      const project = (longitude, latitude) => [
+        width / 2 + (longitude - centerLongitude) * scale * longitudeScale,
+        height / 2 - (latitude - centerLatitude) * scale
+      ];
+      surface = { width, height, dpr, mapWidth: horizontal * scale, project };
+      paths = polygons.map(parts => buildPath(parts, project));
+      paint();
+    }
+
+    function fillFor(feature) {
+      if (!feature.match) return emptyFill;
+      const span = max - min;
+      const value = feature.match.value;
+      let ratio = .5;
+      if (Number.isFinite(span) && span > 0) ratio = (value - min) / span;
+      // Scaling the endpoints before subtraction avoids overflow on very large ranges.
+      if (!Number.isFinite(span)) ratio = (value / 2 - min / 2) / (max / 2 - min / 2);
+      const index = Math.min(palette.length - 1, Math.max(0, Math.floor(ratio * palette.length)));
+      return palette[Number.isNaN(index) ? 0 : index];
+    }
+
+    function paint() {
+      if (!context || !surface.width) return;
+      const { width, height, dpr, mapWidth, project } = surface;
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.clearRect(0, 0, width, height);
+
+      context.strokeStyle = "#29423d";
+      context.lineWidth = .55;
+      context.beginPath();
+      for (let x = width / 2 % 40; x < width; x += 40) {
+        context.moveTo(x, 0);
+        context.lineTo(x, height);
+      }
+      for (let y = height / 2 % 40; y < height; y += 40) {
+        context.moveTo(0, y);
+        context.lineTo(width, y);
+      }
+      context.stroke();
+
+      context.save();
+      const [west] = project(extent.west, centerLatitude);
+      context.beginPath();
+      context.rect(west - 1, 0, mapWidth + 2, height);
+      context.clip();
+      context.strokeStyle = "#233e34";
+      context.lineWidth = .75;
+      for (let index = 0; index < paths.length; index += 1) {
+        context.fillStyle = fillFor(report.features[index]);
+        context.fill(paths[index], "evenodd");
+        context.stroke(paths[index]);
+      }
+      if (paths[selected]) {
+        context.lineJoin = "round";
+        context.strokeStyle = "#132d29";
+        context.lineWidth = 3.6;
+        context.stroke(paths[selected]);
+        context.strokeStyle = "#fff1b7";
+        context.lineWidth = 1.75;
+        context.stroke(paths[selected]);
+      }
+      context.restore();
+    }
+
+    function pickAt(event) {
+      if (!context || !surface.width) return -1;
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (x < (surface.width - surface.mapWidth) / 2 || x > (surface.width + surface.mapWidth) / 2) return -1;
+      context.save();
+      context.resetTransform();
+      let result = -1;
+      for (let index = paths.length - 1; index >= 0; index -= 1) {
+        if (context.isPointInPath(paths[index], x, y, "evenodd")) {
+          result = index;
+          break;
+        }
+      }
+      context.restore();
+      return result;
+    }
+
+    document.title = `${report.title} | Map Open Data`;
+    text("page-title", report.title);
+    const counts = report.counts;
+    const regions = counts.total_features === 1 ? "region" : "regions";
+    text("data-summary", `${number.format(counts.matched_rows)} of ${number.format(counts.input_rows)} rows matched across ${number.format(counts.total_features)} ${regions}.`);
+    if (!counts.input_rows) text("empty-review", "The CSV contains no input rows.");
+    text("legend-label", report.value_column);
+    if (Number.isFinite(min) && Number.isFinite(max)) {
+      text("legend-min", number.format(min));
+      if (min !== max) text("legend-max", number.format(max));
+      for (const color of min === max ? [palette[3]] : palette) {
+        const swatch = document.createElement("i");
+        swatch.style.backgroundColor = color;
+        get("swatches").append(swatch);
+      }
+    } else {
+      get("legend-scale").hidden = true;
+    }
+
+    const sources = get("sources");
+    pair(sources, "Dataset", sourceValue(report.source));
+    pair(sources, "Boundaries", sourceValue(report.boundary_source));
+    reviewRows();
+
+    const options = document.createDocumentFragment();
+    const sorted = [...report.features].sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
+    const labelCounts = new Map();
+    for (const feature of sorted) labelCounts.set(feature.label, (labelCounts.get(feature.label) ?? 0) + 1);
+    const labelled = new Set();
+    for (const feature of sorted) {
+      const option = document.createElement("option");
+      const index = featureIndices.get(feature);
+      const label = labelCounts.get(feature.label) === 1 ? feature.label : `${feature.label} (${feature.id})`;
+      option.value = String(index);
+      option.textContent = labelled.has(label) ? `${label} · feature ${index + 1}` : label;
+      labelled.add(label);
+      options.append(option);
+    }
+    picker.append(options);
+    if (sorted.length) {
+      const first = sorted.find(feature => feature.match) || sorted[0];
+      showRegion(featureIndices.get(first), false);
+    } else {
+      picker.disabled = true;
+    }
+    picker.addEventListener("change", () => showRegion(Number(picker.value)));
+    canvas.addEventListener("click", event => showRegion(pickAt(event)));
+    canvas.addEventListener("pointermove", event => {
+      const cursor = pickAt(event) < 0 ? "default" : "pointer";
+      if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+    });
+    new ResizeObserver(setSize).observe(stage);
+    setSize();
+  </script>
+</body>
+</html>
