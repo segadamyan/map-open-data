@@ -4,7 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore three maps that trace values to their CSV rows and show which records need review.">
-  <title>Map Open Data</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Map Open Data">
+  <meta property="og:description" content="Turn CSV and GeoJSON into an offline interactive map with source rows and a review of unmatched locations.">
+  <meta property="og:url" content="https://segadamyan.github.io/map-open-data/">
+  <meta property="og:image" content="https://segadamyan.github.io/map-open-data/media/map-open-data.png">
+  <meta property="og:image:alt" content="Map Open Data world preview showing one mapped region and an unknown country code in review.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://segadamyan.github.io/map-open-data/">
+  <title>Map Open Data | CSV and GeoJSON to interactive maps</title>
   <style>
     :root {
       color-scheme: light;
@@ -23,6 +31,8 @@
       border-bottom: 1px solid #cfd9d2;
     }
     header strong { font-weight: 720; }
+    nav { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: .25rem 1.15rem; }
+    .install { font-weight: 680; }
     a { color: #14594e; text-underline-offset: .2em; }
     a:focus-visible { outline: 3px solid #308676; outline-offset: 5px; }
     main { padding-block: clamp(2.3rem, 7vw, 5rem) 2rem; }
@@ -58,7 +68,10 @@
 <body>
   <header>
     <strong>Map Open Data</strong>
-    <a href="https://github.com/segadamyan/map-open-data">GitHub</a>
+    <nav aria-label="Project">
+      <a class="install" href="https://github.com/segadamyan/map-open-data#install-in-codex">Install in Codex</a>
+      <a href="https://github.com/segadamyan/map-open-data">GitHub</a>
+    </nav>
   </header>
   <main>
     <h1>Make a map you can audit.</h1>

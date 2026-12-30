@@ -1,8 +1,10 @@
 # Map Open Data
 
-Give Codex a CSV and geographic boundaries. Get an offline interactive map that shows the source row behind each value and the records that still need review.
+**Turn a CSV and GeoJSON into an interactive choropleth you can audit.** Map Open Data is an installable Agent Skill for Codex. Select a country, county, or municipality to see the input row behind its value. Open the review table to see which records could not be matched.
 
-[Open the live demos](https://segadamyan.github.io/map-open-data/) · [Install the skill](#install-in-codex) · [Data sources and credits](skills/map-open-data/assets/examples/SOURCES.md)
+[Live demos](https://segadamyan.github.io/map-open-data/) · [Install in Codex](#install-in-codex) · [Use your own data](#map-your-data) · [Data sources](skills/map-open-data/assets/examples/SOURCES.md)
+
+[![World map preview showing Argentina’s recorded zero and the unknown country code XXX in review](site/media/map-open-data.png)](https://segadamyan.github.io/map-open-data/world/map.html)
 
 ## Try it
 
@@ -16,7 +18,22 @@ The demos have real geographic boundaries and synthetic values. Click a region o
 
 ## Install in Codex
 
-Run this from the workspace where you want the skill. Python 3.10+ and a browser are the only runtime requirements.
+Run the [Skills CLI](https://github.com/vercel-labs/skills) from the workspace where you want the skill.
+
+```bash
+npx skills add segadamyan/map-open-data --skill map-open-data --agent codex
+```
+
+The installer uses Node.js. Generating a map requires Python 3.10+, and you can open the result in a browser.
+
+Try this prompt in a new Codex session in that workspace.
+
+> Use $map-open-data to run the U.S. county demo. Open the report and tell me what happened to the county code that lost its leading zero.
+
+<details>
+<summary>Install a pinned release with Git</summary>
+
+For a first install in this workspace:
 
 ```bash
 git clone --branch v0.1.0 --depth 1 https://github.com/segadamyan/map-open-data.git map-open-data-src
@@ -24,11 +41,9 @@ mkdir -p .agents/skills
 cp -R map-open-data-src/skills/map-open-data .agents/skills/
 ```
 
-In a new Codex session in that workspace:
+</details>
 
-> Use $map-open-data to run the U.S. county demo. Open the report and tell me what happened to the county code that lost its leading zero.
-
-You can also run the script directly:
+You can also run the script directly.
 
 ```bash
 python3 .agents/skills/map-open-data/scripts/map_open_data.py demo us-counties --out-dir ./map-output
@@ -48,13 +63,13 @@ python3 .agents/skills/map-open-data/scripts/map_open_data.py build \
 
 Point `--out-dir` at a new or empty directory. Use `--source` and `--boundary-source` to label the inputs, and `--aliases` to provide a JSON object mapping input keys to confirmed geographic IDs.
 
-- `map.html` embeds the map, input values, source row links, and review table. It opens offline.
+- `map.html` embeds the map, input values, source row references, and review table. It opens offline.
 - `report.json` records each row's outcome, the match method, and totals.
 - `review.csv` lists the rows that need a decision.
 
 ## Verification
 
-Run the local tests with `python3 -m unittest discover -s tests -v`.
+Run the local tests with `python3 -m unittest discover -s tests -v`. GitHub Actions runs them on Python 3.10 and 3.14. [Test workflow](https://github.com/segadamyan/map-open-data/actions/workflows/test.yml)
 
 All three demos also ran in separate, fresh Codex CLI sessions with the skill installed in the workspace. Each session read `SKILL.md`, ran the bundled command, and inspected the generated report. The resulting artifacts confirmed these counts.
 
@@ -63,5 +78,9 @@ All three demos also ran in separate, fresh Codex CLI sessions with the skill in
 | World | 12 | 1 |
 | U.S. counties | 5 | 1 |
 | Brazil municipalities | 5 | 2 |
+
+## Feedback
+
+Have a public dataset that is tricky to map? Share the source, geography level, and join field in an issue so the case can be reproduced. [Open an issue](https://github.com/segadamyan/map-open-data/issues/new/choose)
 
 The code is under [MIT](LICENSE). The bundled geographic datasets retain their [original attribution and terms](skills/map-open-data/assets/examples/SOURCES.md).

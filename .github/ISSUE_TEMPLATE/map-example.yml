@@ -1,0 +1,22 @@
+name: Report a mapping issue or suggest a dataset
+description: Share a reproducible mapping case with public or synthetic inputs.
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What were you trying to map?
+      description: Include the country or area, the geographic level, and a link to the public dataset or a small synthetic example.
+    validations:
+      required: true
+  - type: textarea
+    id: join
+    attributes:
+      label: What did the join do?
+      description: Give the CSV field, GeoJSON property, and an example key. Describe the expected and observed result.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction details
+      description: Share the command or agent prompt and relevant report rows, using public or synthetic values.

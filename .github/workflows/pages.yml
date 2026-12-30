@@ -25,6 +25,7 @@ jobs:
         run: |
           mkdir dist
           cp site/index.html dist/index.html
+          cp -R site/media dist/media
           for demo in world us-counties brazil-municipalities; do
             python skills/map-open-data/scripts/map_open_data.py demo "$demo" --out-dir "dist/$demo"
           done
